@@ -28,6 +28,11 @@ WORDS_PER_SEC = 2.6
 THEMES = {
     "Gut Check": {"top": (10, 70, 70), "bottom": (6, 28, 40), "accent": (120, 230, 170)},
     "Breakthrough Briefing": {"top": (30, 30, 90), "bottom": (8, 10, 35), "accent": (255, 200, 80)},
+    "Heart Beat": {"top": (100, 20, 35), "bottom": (30, 6, 12), "accent": (255, 140, 150)},
+    "Mind Matters": {"top": (60, 30, 100), "bottom": (18, 8, 38), "accent": (200, 160, 255)},
+    "Fuel Facts": {"top": (110, 60, 10), "bottom": (35, 18, 4), "accent": (255, 190, 90)},
+    "Body Shield": {"top": (10, 60, 110), "bottom": (4, 18, 40), "accent": (110, 200, 255)},
+    "Med Watch": {"top": (40, 70, 40), "bottom": (10, 25, 12), "accent": (190, 240, 120)},
 }
 DEFAULT_THEME = {"top": (40, 40, 40), "bottom": (10, 10, 10), "accent": (255, 255, 255)}
 
