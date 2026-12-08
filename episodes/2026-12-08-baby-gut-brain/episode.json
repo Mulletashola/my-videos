@@ -1,0 +1,57 @@
+{
+  "title": "Can a baby's gut bacteria shape their brain?",
+  "series": "Gut Check",
+  "scenes": [
+    {
+      "say": "Could a baby's gut bacteria help shape their brain? A new study found a link.",
+      "show": "Can gut bugs shape a baby's brain?"
+    },
+    {
+      "say": "Washington University researchers followed 187 babies from four months to age three, testing their stool along the way.",
+      "show": "187 babies, tracked to age 3"
+    },
+    {
+      "say": "They tracked bacterial genes that make chemicals able to act on the nervous system.",
+      "show": "Gut genes that talk to the brain"
+    },
+    {
+      "say": "Babies whose microbes could make more butyrate, a compound made from fiber, tended to score higher on thinking tests.",
+      "show": "More butyrate, higher thinking scores"
+    },
+    {
+      "say": "The strongest signals came at four and eight months, hinting the first year matters most.",
+      "show": "The first year may be key"
+    },
+    {
+      "say": "Babies of mothers facing more hardship had less of some of these abilities, which explained part of their slower language.",
+      "show": "Hardship, gut bugs and language"
+    },
+    {
+      "say": "But this shows a link, not proof, and microbes explain only a small share of the differences.",
+      "show": "A link, not proof"
+    },
+    {
+      "say": "It's too early to give babies probiotics for this. Good nutrition is still the practical step.",
+      "show": "No probiotic advice yet"
+    },
+    {
+      "say": "Follow Mo on What's Up for more Gut Check every week.",
+      "show": "Follow for more Gut Check"
+    }
+  ],
+  "caption": "A Washington University study of 187 babies linked what infant gut bacteria can produce, especially in the first year, to thinking and language skills at ages 2 and 3. It's an observational link, not proof, and researchers say it's too early to recommend probiotics. Sources in comments / description. Not medical advice.",
+  "hashtags": [
+    "#healthnews",
+    "#gutbrain",
+    "#microbiome",
+    "#guthealth",
+    "#babydevelopment",
+    "#neuroscience",
+    "#science"
+  ],
+  "sources": [
+    "https://source.washu.edu/2026/12/babys-gut-microbiome-linked-to-language-cognitive-skills-in-toddlerhood/",
+    "https://www.news-medical.net/news/20261202/Infant-gut-microbiome-linked-to-early-language-and-cognitive-development.aspx",
+    "https://www.medicinenet.com/babies_gut_health_might_provide_a_brain_boost/news.htm"
+  ]
+}
