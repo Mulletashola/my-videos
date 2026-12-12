@@ -1,29 +1,41 @@
 #!/usr/bin/env python3
-"""Render a vertical (1080x1920) short from an episode.json.
+"""Render an animated vertical (1080x1920) short from an episode.json.
 
 Usage:
-    python3 scripts/render.py episodes/<slug>/episode.json [--no-voice] [--voice NAME]
+    python3 scripts/render.py episodes/<slug>/episode.json [--no-voice] [--voice NAME] [--rate +10%]
 
-With voice (default), each scene's narration is spoken with edge-tts and the
-scene lasts as long as its audio. With --no-voice (or if edge-tts is missing),
-scenes are timed from word count and the audio track is silent.
+Per scene: "say" (narration), "show" (headline), optional "emoji" (one emoji used as the
+scene's illustration) and optional "image" (file name inside the episode folder, used as a
+full-screen background instead of the gradient).
+
+Video features: slow zoom on every scene, a floating illustration, headline pop-in,
+word-by-word captions synced to the voice, a progress bar, and quiet generated background
+music (original, procedurally synthesised, so no copyright issues).
+
+With voice (default) narration comes from edge-tts and word timings from its word-boundary
+events. With --no-voice (or if edge-tts is missing) timings are estimated and only music plays.
 Output: video.mp4 next to episode.json.
 """
 import argparse
+import asyncio
 import json
+import math
 import shutil
 import subprocess
 import sys
 import tempfile
-import textwrap
+import wave
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 W, H = 1080, 1920
 FPS = 30
-PAD_AFTER = 0.35  # seconds of breathing room after each scene's narration
-WORDS_PER_SEC = 2.6
+SR = 44100
+PAD_AFTER = 0.25  # seconds after each scene's narration
+WORDS_PER_SEC = 2.8
+ZOOM = 0.08  # background zooms in by 8% over each scene
 
 THEMES = {
     "Gut Check": {"top": (10, 70, 70), "bottom": (6, 28, 40), "accent": (120, 230, 170)},
@@ -41,119 +53,48 @@ BOLD_FONTS = [
     "/usr/share/fonts/opentype/inter/Inter-Bold.otf",
     "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
 ]
-REG_FONTS = [
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    "/usr/share/fonts/opentype/inter/Inter-Regular.otf",
-    "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+EMOJI_FONTS = [
+    "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf",
+    "/usr/share/fonts/noto/NotoColorEmoji.ttf",
 ]
 
-
-def font(paths, size):
-    for p in paths:
-        if Path(p).exists():
-            return ImageFont.truetype(p, size)
-    return ImageFont.load_default(size)
+_font_cache = {}
 
 
-def wrap_to_width(draw, text, fnt, max_w):
-    words, lines, cur = text.split(), [], ""
-    for w in words:
+def font(size, paths=BOLD_FONTS):
+    key = (size, tuple(paths))
+    if key not in _font_cache:
+        for p in paths:
+            if Path(p).exists():
+                _font_cache[key] = ImageFont.truetype(p, size)
+                break
+        else:
+            _font_cache[key] = ImageFont.load_default(size)
+    return _font_cache[key]
+
+
+def wrap(draw, text, fnt, max_w):
+    lines, cur = [], ""
+    for w in text.split():
         trial = (cur + " " + w).strip()
-        if draw.textlength(trial, font=fnt) <= max_w:
+        if draw.textlength(trial, font=fnt) <= max_w or not cur:
             cur = trial
         else:
-            if cur:
-                lines.append(cur)
+            lines.append(cur)
             cur = w
     if cur:
         lines.append(cur)
     return lines
 
 
-def fit_text(draw, text, paths, max_w, max_h, start, minimum, spacing=1.18):
-    size = start
-    while size >= minimum:
-        fnt = font(paths, size)
-        lines = wrap_to_width(draw, text, fnt, max_w)
-        line_h = int(size * spacing)
-        if line_h * len(lines) <= max_h:
-            return fnt, lines, line_h
-        size -= 4
-    fnt = font(paths, minimum)
-    return fnt, wrap_to_width(draw, text, fnt, max_w), int(minimum * spacing)
+def ease_out(t):
+    t = min(max(t, 0.0), 1.0)
+    return 1 - (1 - t) ** 3
 
 
-def make_frame(ep, idx, scene, out_path):
-    theme = THEMES.get(ep.get("series"), DEFAULT_THEME)
-    img = Image.new("RGB", (W, H))
-    top, bot = theme["top"], theme["bottom"]
-    d = ImageDraw.Draw(img)
-    for y in range(H):
-        t = y / (H - 1)
-        d.line([(0, y), (W, y)], fill=tuple(int(top[i] * (1 - t) + bot[i] * t) for i in range(3)))
-    accent = theme["accent"]
-    margin = 90
+# ---------------------------------------------------------------- audio
 
-    # Series pill
-    pill_font = font(BOLD_FONTS, 44)
-    label = ep.get("series", "").upper()
-    tw = d.textlength(label, font=pill_font)
-    d.rounded_rectangle([margin, 190, margin + tw + 60, 270], radius=40, fill=accent)
-    d.text((margin + 30, 230), label, font=pill_font, fill=bot, anchor="lm")
-
-    # Progress dots
-    n = len(ep["scenes"])
-    dot_w = (W - 2 * margin - (n - 1) * 12) / n
-    for i in range(n):
-        x0 = margin + i * (dot_w + 12)
-        d.rounded_rectangle([x0, 310, x0 + dot_w, 320], radius=5,
-                            fill=accent if i <= idx else (255, 255, 255, 60))
-
-    # Main on-screen text (centered block)
-    max_w = W - 2 * margin
-    fnt, lines, lh = fit_text(d, scene["show"], BOLD_FONTS, max_w, 700, 104, 56)
-    block_h = lh * len(lines)
-    y = 860 - block_h // 2
-    for line in lines:
-        d.text((W // 2, y), line, font=fnt, fill=(255, 255, 255), anchor="ma")
-        y += lh
-    d.rectangle([W // 2 - 80, y + 30, W // 2 + 80, y + 38], fill=accent)
-
-    # Subtitle (narration) near bottom, in a translucent box
-    sub_font, sub_lines, sub_lh = fit_text(d, scene["say"], REG_FONTS, max_w - 60, 420, 50, 34, 1.3)
-    box_h = sub_lh * len(sub_lines) + 60
-    box_top = 1560 - box_h
-    overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    od = ImageDraw.Draw(overlay)
-    od.rounded_rectangle([margin - 20, box_top, W - margin + 20, 1560], radius=28, fill=(0, 0, 0, 120))
-    img = Image.alpha_composite(img.convert("RGBA"), overlay).convert("RGB")
-    d = ImageDraw.Draw(img)
-    y = box_top + 30
-    for line in sub_lines:
-        d.text((W // 2, y), line, font=sub_font, fill=(235, 235, 235), anchor="ma")
-        y += sub_lh
-
-    # Brand footer
-    d.text((W // 2, 1700), "Mo on What's Up", font=font(BOLD_FONTS, 48), fill=accent, anchor="ma")
-    img.save(out_path)
-
-
-def probe_duration(path):
-    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
-                          "-of", "default=nw=1:nk=1", str(path)], capture_output=True, text=True, check=True)
-    return float(out.stdout.strip())
-
-
-def tts(text, voice, rate, out_path):
-    exe = shutil.which("edge-tts")
-    cmd = [exe] if exe else [sys.executable, "-m", "edge_tts"]
-    cmd += ["--voice", voice, f"--rate={rate}", "--text", text, "--write-media", str(out_path)]
-    subprocess.run(cmd, check=True, capture_output=True)
-
-
-def have_tts():
-    if shutil.which("edge-tts"):
-        return True
+def tts_available():
     try:
         import edge_tts  # noqa: F401
         return True
@@ -161,60 +102,318 @@ def have_tts():
         return False
 
 
+async def _synth(text, voice, rate, mp3_path):
+    import edge_tts
+    try:
+        comm = edge_tts.Communicate(text, voice, rate=rate, boundary="WordBoundary")
+    except TypeError:  # older edge-tts versions emit word boundaries by default
+        comm = edge_tts.Communicate(text, voice, rate=rate)
+    words = []
+    with open(mp3_path, "wb") as f:
+        async for chunk in comm.stream():
+            if chunk["type"] == "audio":
+                f.write(chunk["data"])
+            elif chunk["type"] == "WordBoundary":
+                words.append((chunk["offset"] / 1e7, chunk["text"]))
+    return words
+
+
+def decode_to_array(path):
+    """Decode any audio file to mono float32 at SR using ffmpeg."""
+    out = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-f", "f32le", "-ac", "1",
+                          "-ar", str(SR), "-"], capture_output=True, check=True).stdout
+    return np.frombuffer(out, dtype=np.float32).copy()
+
+
+def estimate_word_times(text, duration, start=0.0):
+    words = text.split()
+    weights = np.array([len(w) + 2 for w in words], dtype=float)
+    starts = start + np.concatenate([[0], np.cumsum(weights)[:-1]]) / weights.sum() * duration
+    return list(zip(starts.tolist(), words))
+
+
+def align_words(text, boundaries, duration):
+    """Map the narration's words (with punctuation) onto boundary timings."""
+    words = text.split()
+    if not boundaries:
+        return estimate_word_times(text, duration)
+    times = [b[0] for b in boundaries]
+    if len(times) == len(words):
+        return list(zip(times, words))
+    # Counts differ (e.g. numbers, hyphens): stretch the boundary timeline over the words.
+    idx = np.linspace(0, len(times) - 1, len(words))
+    return [(float(np.interp(i, range(len(times)), times)), w) for i, w in zip(idx, words)]
+
+
+def make_music(duration, seed=7):
+    """Soft original ambient bed: slow pad chords plus gentle plucks."""
+    rng = np.random.default_rng(seed)
+    t = np.arange(int(duration * SR)) / SR
+    out = np.zeros_like(t)
+    # A minor - F - C - G, 4 s each
+    chords = [[220.0, 261.63, 329.63], [174.61, 220.0, 261.63], [196.0, 261.63, 329.63], [196.0, 246.94, 293.66]]
+    bar = 4.0
+    for i, start in enumerate(np.arange(0, duration, bar)):
+        ch = chords[i % 4]
+        seg = (t >= start) & (t < start + bar + 1.0)
+        ts = t[seg] - start
+        env = np.minimum(ts / 1.2, 1.0) * np.clip((bar + 1.0 - ts) / 1.0, 0, 1)
+        for f in ch:
+            out[seg] += env * (np.sin(2 * np.pi * f * ts) + 0.5 * np.sin(2 * np.pi * f * 1.003 * ts)) * 0.12
+        # plucks on the beat, an octave up
+        for k in range(8):
+            pt = start + k * 0.5
+            f = ch[rng.integers(0, 3)] * 2
+            ps = (t >= pt) & (t < pt + 0.6)
+            tp = t[ps] - pt
+            out[ps] += np.sin(2 * np.pi * f * tp) * np.exp(-tp * 7) * 0.08
+    fade = np.minimum(1, np.minimum(t / 1.0, (duration - t) / 1.5))
+    out *= np.clip(fade, 0, 1)
+    return (out / (np.abs(out).max() + 1e-9)).astype(np.float32)
+
+
+def write_wav(path, samples):
+    pcm = (np.clip(samples, -1, 1) * 32767).astype(np.int16)
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes(pcm.tobytes())
+
+
+# ---------------------------------------------------------------- visuals
+
+def gradient_bg(theme, size):
+    w, h = size
+    top, bot = np.array(theme["top"], float), np.array(theme["bottom"], float)
+    y = np.linspace(0, 1, h)[:, None, None]
+    arr = top * (1 - y) + bot * y
+    arr = np.repeat(arr, w, axis=1)
+    img = Image.fromarray(arr.astype(np.uint8))
+    # soft glowing blobs for depth
+    glow = Image.new("RGB", size, (0, 0, 0))
+    gd = ImageDraw.Draw(glow)
+    acc = theme["accent"]
+    for cx, cy, r, a in [(0.2, 0.25, 0.35, 0.35), (0.85, 0.6, 0.4, 0.25), (0.4, 0.9, 0.3, 0.2)]:
+        col = tuple(int(c * a) for c in acc)
+        gd.ellipse([w * cx - w * r, h * cy - w * r, w * cx + w * r, h * cy + w * r], fill=col)
+    glow = glow.filter(ImageFilter.GaussianBlur(160))
+    return Image.fromarray(np.clip(np.asarray(img, int) + np.asarray(glow, int), 0, 255).astype(np.uint8))
+
+
+def image_bg(path, size):
+    img = Image.open(path).convert("RGB")
+    w, h = size
+    scale = max(w / img.width, h / img.height)
+    img = img.resize((int(img.width * scale) + 1, int(img.height * scale) + 1), Image.LANCZOS)
+    left, top = (img.width - w) // 2, (img.height - h) // 2
+    img = img.crop((left, top, left + w, top + h))
+    dark = Image.new("RGB", size, (0, 0, 0))
+    return Image.blend(img, dark, 0.45)
+
+
+def render_emoji(ch, target):
+    for p in EMOJI_FONTS:
+        if Path(p).exists():
+            try:
+                fnt = ImageFont.truetype(p, 109)
+                tmp = Image.new("RGBA", (160, 160), (0, 0, 0, 0))
+                ImageDraw.Draw(tmp).text((80, 80), ch, font=fnt, embedded_color=True, anchor="mm")
+                bbox = tmp.getbbox()
+                if not bbox:
+                    return None
+                tmp = tmp.crop(bbox)
+                s = target / max(tmp.size)
+                return tmp.resize((int(tmp.width * s), int(tmp.height * s)), Image.LANCZOS)
+            except OSError:
+                return None
+    return None
+
+
+def chunk_words(words, max_words=3, max_chars=16):
+    chunks, cur = [], []
+    for i, (_, w) in enumerate(words):
+        cur.append(i)
+        text = " ".join(words[j][1] for j in cur)
+        if len(cur) >= max_words or len(text) >= max_chars or w.endswith((".", ",", "?", "!", ":")):
+            chunks.append(cur)
+            cur = []
+    if cur:
+        chunks.append(cur)
+    return chunks
+
+
+class Scene:
+    def __init__(self, ep, idx, scene, start, duration, words, ep_dir):
+        self.idx, self.scene, self.start, self.duration = idx, scene, start, duration
+        self.theme = THEMES.get(ep.get("series"), DEFAULT_THEME)
+        big = (int(W * (1 + ZOOM)) + 2, int(H * (1 + ZOOM)) + 2)
+        img_name = scene.get("image")
+        if img_name and (ep_dir / img_name).exists():
+            self.bg = image_bg(ep_dir / img_name, big)
+        else:
+            self.bg = gradient_bg(self.theme, big)
+        self.emoji = render_emoji(scene["emoji"], 380) if scene.get("emoji") else None
+        self.words = [(t - start, w) for t, w in words]  # times relative to scene
+        self.chunks = chunk_words(self.words)
+        d = ImageDraw.Draw(self.bg)
+        self.head_font = font(84)
+        self.head_lines = wrap(d, scene["show"], self.head_font, W - 160)
+        while len(self.head_lines) > 3 and self.head_font.size > 52:
+            self.head_font = font(self.head_font.size - 6)
+            self.head_lines = wrap(d, scene["show"], self.head_font, W - 160)
+
+    def frame(self, t, total_t, total_dur, n_scenes, series):
+        theme, acc = self.theme, self.theme["accent"]
+        # slow zoom: crop a shrinking window from the oversized background
+        z = 1 + ZOOM * (t / max(self.duration, 0.01))
+        cw, ch = self.bg.width / z, self.bg.height / z
+        left, top = (self.bg.width - cw) / 2, (self.bg.height - ch) / 2
+        img = self.bg.resize((W, H), Image.BILINEAR, box=(left, top, left + cw, top + ch))
+        d = ImageDraw.Draw(img)
+
+        # top: series pill + progress bar
+        pf = font(40)
+        label = series.upper()
+        tw = d.textlength(label, font=pf)
+        d.rounded_rectangle([80, 150, 80 + tw + 56, 224], radius=37, fill=acc)
+        d.text((80 + 28, 187), label, font=pf, fill=theme["bottom"], anchor="lm")
+        d.rounded_rectangle([80, 260, W - 80, 270], radius=5, fill=(255, 255, 255))
+        d.rounded_rectangle([80, 260, 80 + (W - 160) * min(total_t / total_dur, 1), 270], radius=5, fill=acc)
+
+        # headline pop-in
+        p = ease_out(t / 0.35)
+        hf = self.head_font
+        lh = int(hf.size * 1.15)
+        y = 360 + int((1 - p) * 40)
+        fill = tuple(int(255 * p + c * (1 - p)) for c in theme["top"])
+        for line in self.head_lines:
+            d.text((W // 2, y), line, font=hf, fill=fill, anchor="ma",
+                   stroke_width=3, stroke_fill=theme["bottom"])
+            y += lh
+
+        # floating illustration
+        if self.emoji is not None:
+            s = 0.6 + 0.4 * ease_out((t - 0.1) / 0.4)
+            em = self.emoji if s >= 0.999 else self.emoji.resize(
+                (max(1, int(self.emoji.width * s)), max(1, int(self.emoji.height * s))), Image.BILINEAR)
+            bob = int(math.sin(t * 2.2) * 14)
+            cy = 900 + bob
+            img.paste(em, (W // 2 - em.width // 2, cy - em.height // 2), em)
+
+        # word-by-word captions
+        cur = None
+        for i, (wt, _) in enumerate(self.words):
+            if wt <= t:
+                cur = i
+        if cur is not None:
+            chunk = next(c for c in self.chunks if cur in c)
+            cf = font(92)
+            texts = [self.words[j][1] for j in chunk]
+            space = d.textlength(" ", font=cf)
+            widths = [d.textlength(x, font=cf) for x in texts]
+            total_w = sum(widths) + space * (len(texts) - 1)
+            scale_ok = total_w <= W - 100
+            if not scale_ok:
+                cf = font(int(92 * (W - 100) / total_w))
+                widths = [d.textlength(x, font=cf) for x in texts]
+                space = d.textlength(" ", font=cf)
+                total_w = sum(widths) + space * (len(texts) - 1)
+            x = (W - total_w) / 2
+            yc = 1330
+            for j, txt, wdt in zip(chunk, texts, widths):
+                active = j == cur
+                col = acc if active else (255, 255, 255)
+                lift = -8 if active else 0
+                d.text((x, yc + lift), txt, font=cf, fill=col, anchor="ls",
+                       stroke_width=7, stroke_fill=(0, 0, 0))
+                x += wdt + space
+
+        # brand footer
+        d.text((W // 2, 1700), "Mo on What's Up", font=font(46), fill=acc, anchor="ma",
+               stroke_width=2, stroke_fill=theme["bottom"])
+        return img
+
+
+# ---------------------------------------------------------------- main
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("episode")
     ap.add_argument("--no-voice", action="store_true")
     ap.add_argument("--voice", default="en-US-AndrewNeural")
-    ap.add_argument("--rate", default="+6%")
+    ap.add_argument("--rate", default="+10%")
+    ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
     ep_path = Path(args.episode)
     if ep_path.is_dir():
         ep_path = ep_path / "episode.json"
     ep = json.loads(ep_path.read_text())
-    out_mp4 = ep_path.parent / "video.mp4"
+    ep_dir = ep_path.parent
+    out_mp4 = Path(args.out) if args.out else ep_dir / "video.mp4"
 
-    use_voice = not args.no_voice
-    if use_voice and not have_tts():
+    use_voice = not args.no_voice and tts_available()
+    if not args.no_voice and not use_voice:
         print("edge-tts not installed; rendering without voice", file=sys.stderr)
-        use_voice = False
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
-        clips = []
-        total = 0.0
-        for i, scene in enumerate(ep["scenes"]):
-            png = tmp / f"s{i:02d}.png"
-            make_frame(ep, i, scene, png)
-            clip = tmp / f"s{i:02d}.mp4"
+        voice_parts, scene_words, durations = [], [], []
+        for i, sc in enumerate(ep["scenes"]):
             if use_voice:
                 mp3 = tmp / f"s{i:02d}.mp3"
-                tts(scene["say"], args.voice, args.rate, mp3)
-                dur = probe_duration(mp3) + PAD_AFTER
-                audio_in = ["-i", str(mp3)]
-                afilter = ["-af", f"apad=pad_dur={PAD_AFTER}"]
+                bounds = asyncio.run(_synth(sc["say"], args.voice, args.rate, mp3))
+                audio = decode_to_array(mp3)
+                dur = len(audio) / SR
+                words = align_words(sc["say"], bounds, dur)
             else:
-                dur = max(2.5, len(scene["say"].split()) / WORDS_PER_SEC) + PAD_AFTER
-                audio_in = ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo"]
-                afilter = []
-            total += dur
-            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-framerate", str(FPS),
-                            "-i", str(png), *audio_in, *afilter, "-t", f"{dur:.3f}",
-                            "-c:v", "libx264", "-preset", "veryfast", "-tune", "stillimage",
-                            "-pix_fmt", "yuv420p", "-r", str(FPS),
-                            "-c:a", "aac", "-b:a", "160k", "-ar", "44100", "-ac", "2",
-                            str(clip)], check=True)
-            clips.append(clip)
+                dur = max(1.8, len(sc["say"].split()) / WORDS_PER_SEC)
+                audio = np.zeros(int(dur * SR), np.float32)
+                words = estimate_word_times(sc["say"], dur)
+            audio = np.concatenate([audio, np.zeros(int(PAD_AFTER * SR), np.float32)])
+            voice_parts.append(audio)
+            scene_words.append(words)
+            durations.append(len(audio) / SR)
 
-        lst = tmp / "list.txt"
-        lst.write_text("".join(f"file '{c}'\n" for c in clips))
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0",
-                        "-i", str(lst), "-c", "copy", "-movflags", "+faststart", str(out_mp4)], check=True)
+        voice = np.concatenate(voice_parts)
+        total = len(voice) / SR
+        music = make_music(total)[: len(voice)]
+        # duck music under speech
+        frame = int(SR * 0.05)
+        env = np.sqrt(np.convolve(voice ** 2, np.ones(frame) / frame, mode="same"))
+        duck = np.where(env > 0.01, 0.07, 0.14)
+        duck = np.convolve(duck, np.ones(frame * 4) / (frame * 4), mode="same")
+        mix = voice * (0.9 / (np.abs(voice).max() + 1e-9) if use_voice else 0) + music * duck
+        wav = tmp / "mix.wav"
+        write_wav(wav, mix)
+
+        scenes, start = [], 0.0
+        for i, (sc, words, dur) in enumerate(zip(ep["scenes"], scene_words, durations)):
+            scenes.append(Scene(ep, i, sc, start, dur, [(start + t, w) for t, w in words], ep_dir))
+            start += dur
+
+        ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error",
+                               "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
+                               "-i", str(wav),
+                               "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
+                               "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart",
+                               str(out_mp4)], stdin=subprocess.PIPE)
+        n_frames = int(total * FPS)
+        si = 0
+        for f in range(n_frames):
+            t = f / FPS
+            while si < len(scenes) - 1 and t >= scenes[si + 1].start:
+                si += 1
+            sc = scenes[si]
+            ff.stdin.write(sc.frame(t - sc.start, t, total, len(scenes), ep.get("series", "")).tobytes())
+        ff.stdin.close()
+        if ff.wait() != 0:
+            sys.exit("ffmpeg failed")
 
     print(f"Wrote {out_mp4} ({total:.1f}s, voice={'on' if use_voice else 'off'})")
-    if total > 60:
-        print("WARNING: video is longer than 60 seconds", file=sys.stderr)
+    if total > 45:
+        print("WARNING: video is longer than 45 seconds; aim for 25-40", file=sys.stderr)
 
 
 if __name__ == "__main__":

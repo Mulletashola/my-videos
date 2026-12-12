@@ -1,0 +1,15 @@
+{
+  "title": "Baby gut bacteria linked to toddler language skills",
+  "series": "Gut Check",
+  "scenes": [
+    {"say": "Your baby's poop might hint at how their brain develops.", "show": "Baby poop may predict brain skills", "emoji": "🧠"},
+    {"say": "Scientists tracked the gut bacteria of 187 babies until age three.", "show": "187 babies, tracked to age 3", "emoji": "👶"},
+    {"say": "Babies whose microbes could make more butyrate, made from fiber, scored higher on thinking tests.", "show": "More butyrate, better test scores", "emoji": "🦠"},
+    {"say": "The strongest signal came at four to eight months old.", "show": "The first year matters most", "emoji": "📅"},
+    {"say": "But it's a link, not proof, and too early for baby probiotics.", "show": "A link, not proof", "emoji": "⚠️"},
+    {"say": "Would you change your baby's diet for this? Comment below, and follow for more.", "show": "Would you change their diet?", "emoji": "💬"}
+  ],
+  "caption": "Demo of the new video style. Not for posting.",
+  "hashtags": [],
+  "sources": ["https://source.washu.edu/2026/12/babys-gut-microbiome-linked-to-language-cognitive-skills-in-toddlerhood/"]
+}

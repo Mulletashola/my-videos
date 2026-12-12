@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "episodes/**/episode.json"
+      - "demos/**/episode.json"
       - "scripts/render.py"
   workflow_dispatch:
 
@@ -28,13 +29,13 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-dejavu-core
-          pip install pillow edge-tts
+          sudo apt-get install -y ffmpeg fonts-dejavu-core fonts-noto-color-emoji
+          pip install pillow numpy edge-tts
 
       - name: Render episodes without a video
         run: |
           rendered=0
-          for ep in episodes/*/episode.json; do
+          for ep in episodes/*/episode.json demos/*/episode.json; do
             [ -e "$ep" ] || continue
             dir=$(dirname "$ep")
             if [ ! -f "$dir/video.mp4" ]; then
@@ -50,7 +51,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
-          git add episodes/*/video.mp4
+          git add -A episodes demos
           git commit -m "Render episode video(s) [skip ci]"
           for i in 1 2 3; do
             git pull --rebase origin main && git push origin HEAD:main && break
