@@ -102,7 +102,21 @@ def tts_available():
         return False
 
 
-async def _synth(text, voice, rate, mp3_path):
+async def _synth(text, voice, rate, mp3_path, attempts=5):
+    """Synthesize with retries: the free voice service sometimes drops connections."""
+    for attempt in range(1, attempts + 1):
+        try:
+            return await _synth_once(text, voice, rate, mp3_path)
+        except Exception as e:  # noqa: BLE001
+            if attempt == attempts:
+                raise
+            wait = 10 * attempt
+            print(f"  voice attempt {attempt} failed ({type(e).__name__}); retrying in {wait}s",
+                  file=sys.stderr, flush=True)
+            await asyncio.sleep(wait)
+
+
+async def _synth_once(text, voice, rate, mp3_path):
     import edge_tts
     try:
         comm = edge_tts.Communicate(text, voice, rate=rate, boundary="WordBoundary")
@@ -363,6 +377,7 @@ def main():
         for i, sc in enumerate(ep["scenes"]):
             if use_voice:
                 mp3 = tmp / f"s{i:02d}.mp3"
+                print(f"  voice: scene {i + 1}", flush=True)
                 bounds = asyncio.run(_synth(sc["say"], args.voice, args.rate, mp3))
                 audio = decode_to_array(mp3)
                 dur = len(audio) / SR
