@@ -1,0 +1,20 @@
+{
+  "title": "ADHD in women: antidepressants rise before diagnosis",
+  "series": "Mind Matters",
+  "scenes": [
+    {"say": "Women's antidepressant use climbs in the years before an ADHD diagnosis.", "show": "Antidepressants rise before ADHD diagnosis", "emoji": "💊"},
+    {"say": "Researchers tracked pharmacy records for 6,068 Australian women starting ADHD medication as adults.", "show": "6,068 women tracked", "emoji": "📊"},
+    {"say": "In the two years before, antidepressant use rose from about one in four women to one in three.", "show": "1 in 4 became 1 in 3", "emoji": "📈"},
+    {"say": "Anti-anxiety pills and sleeping tablets climbed too.", "show": "Anxiety and sleep pills rose", "emoji": "😴"},
+    {"say": "Once ADHD was treated, antidepressant and anxiety prescriptions started to drop.", "show": "Then they dropped", "emoji": "📉"},
+    {"say": "But this is a pattern in pharmacy data, not proof of misdiagnosis, and many still needed antidepressants.", "show": "A pattern, not proof", "emoji": "🔎"},
+    {"say": "Did ADHD take years to spot for you or someone you know? Comment below, and follow for more.", "show": "Did yours take years?", "emoji": "💬"}
+  ],
+  "caption": "ADHD in women may go unrecognized for years. A study of 6,068 Australian women found antidepressant, anxiety and sleep prescriptions rose before ADHD treatment began, then antidepressant and anxiety prescriptions fell. It's a pattern in pharmacy records, not proof of misdiagnosis. Sources in the first comment. Not medical advice.",
+  "hashtags": ["#healthnews", "#ADHD", "#ADHDinwomen", "#womenshealth", "#mentalhealth", "#antidepressants"],
+  "sources": [
+    "https://www.uwa.edu.au/news/article/2026/december/prescription-trends-point-to-overlooked-adhd",
+    "https://doi.org/10.1192/bjp.2026.10874",
+    "https://psicologiaymente.com/clinica/tdah-mujeres-antidepresivos-antes-diagnostico-estudio"
+  ]
+}
