@@ -1,0 +1,20 @@
+{
+  "title": "Menopause symptoms can start before periods change",
+  "series": "Med Watch",
+  "scenes": [
+    {"say": "Hot flashes can start while your periods are still regular.", "show": "Hot flashes before periods change", "emoji": "🔥"},
+    {"say": "Researchers analyzed 775 American women, all 42 or older, who tracked their cycles.", "show": "775 women tracked their cycles", "emoji": "📅"},
+    {"say": "Among those with no cycle changes, about one in four had hot flashes or night sweats.", "show": "1 in 4 had hot flashes", "emoji": "🥵"},
+    {"say": "About as many had trouble sleeping at least three times a week.", "show": "1 in 4 slept badly", "emoji": "😴"},
+    {"say": "Rates weren't significantly different in women already entering the menopause transition.", "show": "Similar rates in early transition", "emoji": "📊"},
+    {"say": "But the groups were small, and the study can't prove hormones were the cause.", "show": "Small groups, cause not proven", "emoji": "🔎"},
+    {"say": "Did your symptoms show up before your periods changed? Comment below, and follow for more.", "show": "Did yours start early?", "emoji": "💬"}
+  ],
+  "caption": "Menopause symptoms may begin before periods become irregular. In a new analysis of US women 42 and older, about one in four with unchanged cycles reported hot flashes or night sweats. The groups were small, and the study can't prove hormones were the cause. Sources in the first comment. Not medical advice.",
+  "hashtags": ["#healthnews", "#menopause", "#perimenopause", "#hotflashes", "#womenshealth", "#nightsweats"],
+  "sources": [
+    "https://doi.org/10.1097/GME.0000000000002936",
+    "https://contemporaryobgyn.net/view/menopause-symptoms-late-reproductive-stage-swan",
+    "https://www.news-medical.net/news/20261210/Menopause-symptoms-may-start-before-your-periods-become-irregular.aspx"
+  ]
+}
