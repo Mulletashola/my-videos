@@ -162,7 +162,7 @@ def align_words(text, boundaries, duration):
 def make_music(duration, seed=7):
     """Soft original ambient bed: slow pad chords plus gentle plucks."""
     rng = np.random.default_rng(seed)
-    t = np.arange(int(duration * SR)) / SR
+    t = np.arange(int(round(duration * SR))) / SR
     out = np.zeros_like(t)
     # A minor - F - C - G, 4 s each
     chords = [[220.0, 261.63, 329.63], [174.61, 220.0, 261.63], [196.0, 261.63, 329.63], [196.0, 246.94, 293.66]]
