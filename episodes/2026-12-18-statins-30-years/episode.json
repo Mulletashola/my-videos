@@ -1,0 +1,55 @@
+{
+ "title": "Statins: 5 years of pills, 30 years of heart benefit",
+ "series": "Heart Beat",
+ "scenes": [
+  {
+   "say": "Five years on a statin still protected men's hearts 30 years later.",
+   "show": "Statin benefit lasted 30 years",
+   "emoji": "💊"
+  },
+  {
+   "say": "Glasgow researchers followed about 6,600 Scottish men with high cholesterol.",
+   "show": "6,600 men, high cholesterol",
+   "emoji": "👨"
+  },
+  {
+   "say": "In a randomized trial, they took pravastatin or a placebo for about five years.",
+   "show": "Statin or placebo, five years",
+   "emoji": "🧪"
+  },
+  {
+   "say": "Decades later, the statin group had 16 percent fewer cardiovascular deaths.",
+   "show": "16% fewer heart deaths",
+   "emoji": "📉"
+  },
+  {
+   "say": "Hospital stays for other illnesses, including cancer, did not go up.",
+   "show": "No rise in other illnesses",
+   "emoji": "✅"
+  },
+  {
+   "say": "But it was men only, most placebo takers later used statins, and overall deaths weren't clearly lower.",
+   "show": "Men only, not the full story",
+   "emoji": "🔍"
+  },
+  {
+   "say": "Would you take a statin in your fifties to protect your heart? Comment below, and follow for more.",
+   "show": "Would you start one early?",
+   "emoji": "💬"
+  }
+ ],
+ "caption": "Statins taken in midlife may protect the heart for decades. A 30-year follow-up of a Scottish randomized trial found men who took pravastatin for five years had 16% fewer cardiovascular deaths. Sources in the first comment. Not medical advice.",
+ "hashtags": [
+  "#healthnews",
+  "#statins",
+  "#cholesterol",
+  "#hearthealth",
+  "#heartdisease",
+  "#clinicaltrial"
+ ],
+ "sources": [
+  "https://www.gla.ac.uk/news/headline_1307638_en.html",
+  "https://www.healio.com/news/cardiology/20261216/5-years-of-statin-therapy-may-yield-nearly-30year-cardiovascular-benefit",
+  "https://www.ajmc.com/view/5-years-of-pravastatin-tied-to-fewer-cv-events-for-nearly-30-years"
+ ]
+}
