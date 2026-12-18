@@ -1,0 +1,56 @@
+{
+ "title": "Sleep better, part 3: caffeine, alcohol and late meals",
+ "series": "Mind Matters",
+ "scenes": [
+  {
+   "say": "That nightcap may be what's waking you up at night.",
+   "show": "Alcohol can wake you up",
+   "emoji": "🍷"
+  },
+  {
+   "say": "After a few hours alcohol turns stimulating, and it cuts REM sleep.",
+   "show": "It cuts REM sleep",
+   "emoji": "🧠"
+  },
+  {
+   "say": "If caffeine keeps you up, skip it after lunch.",
+   "show": "No caffeine after lunch",
+   "emoji": "☕"
+  },
+  {
+   "say": "Finish evening meals at least three hours before bed.",
+   "show": "Dinner 3 hours before bed",
+   "emoji": "🍝"
+  },
+  {
+   "say": "Long-term insomnia? Doctors recommend a therapy called CBT-I as the first treatment.",
+   "show": "CBT-I: first-line for insomnia",
+   "emoji": "🩺"
+  },
+  {
+   "say": "And if you regularly sleep badly, talk to your healthcare provider.",
+   "show": "Regular bad sleep? Get checked",
+   "emoji": "👩"
+  },
+  {
+   "say": "Which habit will you change first? Comment below, and follow for more.",
+   "show": "Which habit will you change?",
+   "emoji": "💬"
+  }
+ ],
+ "caption": "Sleep better by timing caffeine, alcohol and dinner. Alcohol can wake you later in the night and cut REM sleep, and for long-term insomnia, CBT-I is the recommended first treatment. Part 3 of 3. Sources in the first comment. Not medical advice.",
+ "hashtags": [
+  "#healthnews",
+  "#sleep",
+  "#sleeptips",
+  "#caffeine",
+  "#insomnia",
+  "#cbti"
+ ],
+ "sources": [
+  "https://www.health.harvard.edu/staying-healthy/sleep-hygiene-simple-practices-for-better-rest",
+  "https://www.sleepfoundation.org/sleep-hygiene/healthy-sleep-tips",
+  "https://www.acponline.org/acp-newsroom/acp-recommends-cognitive-behavioral-therapy-as-initial-treatment-for-chronic-insomnia",
+  "https://www.cdc.gov/sleep/about/index.html"
+ ]
+}

@@ -1,0 +1,55 @@
+{
+ "title": "Sleep better, part 1: the 7-hour rule and your body clock",
+ "series": "Mind Matters",
+ "scenes": [
+  {
+   "say": "Most adults need at least seven hours of sleep a night.",
+   "show": "Adults need 7+ hours",
+   "emoji": "😴"
+  },
+  {
+   "say": "The CDC says seven to nine at ages 61 to 64, and seven to eight after 65.",
+   "show": "7–9 at 61–64, 7–8 at 65+",
+   "emoji": "🎂"
+  },
+  {
+   "say": "Tip one: wake up at the same time every day, even on weekends.",
+   "show": "Same wake time, every day",
+   "emoji": "⏰"
+  },
+  {
+   "say": "Tip two: get natural light early in the day to set your body clock.",
+   "show": "Morning light sets your clock",
+   "emoji": "🌅"
+  },
+  {
+   "say": "Tip three: keep naps short, about 20 to 30 minutes.",
+   "show": "Keep naps short",
+   "emoji": "💤"
+  },
+  {
+   "say": "These habits help, but they're not a cure for insomnia or sleep apnea.",
+   "show": "Habits help, not a cure",
+   "emoji": "🩺"
+  },
+  {
+   "say": "What time do you wake up on weekends? Comment below, and follow for part two.",
+   "show": "Your weekend wake-up time?",
+   "emoji": "💬"
+  }
+ ],
+ "caption": "Sleep better by fixing your body clock first. Most adults need at least 7 hours, and a steady wake-up time, morning light and short naps help. Part 1 of 3. Sources in the first comment. Not medical advice.",
+ "hashtags": [
+  "#healthnews",
+  "#sleep",
+  "#sleeptips",
+  "#sleephygiene",
+  "#insomnia",
+  "#circadianrhythm"
+ ],
+ "sources": [
+  "https://www.cdc.gov/sleep/about/index.html",
+  "https://www.health.harvard.edu/staying-healthy/sleep-hygiene-simple-practices-for-better-rest",
+  "https://www.sleepfoundation.org/sleep-hygiene/healthy-sleep-tips"
+ ]
+}

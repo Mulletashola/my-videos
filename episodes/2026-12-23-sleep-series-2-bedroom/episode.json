@@ -1,0 +1,55 @@
+{
+ "title": "Sleep better, part 2: the bedroom fixes that help",
+ "series": "Mind Matters",
+ "scenes": [
+  {
+   "say": "The best bedroom for sleep is cooler than you might think.",
+   "show": "Cool rooms help you sleep",
+   "emoji": "🧊"
+  },
+  {
+   "say": "Harvard Health suggests around 65 to 68 degrees Fahrenheit at night.",
+   "show": "Aim for 65–68°F",
+   "emoji": "🏠"
+  },
+  {
+   "say": "Keep it dark and quiet, and use your bed only for sleep and sex.",
+   "show": "Dark, quiet, bed for sleep",
+   "emoji": "🌙"
+  },
+  {
+   "say": "Turn off screens at least 30 minutes before bed.",
+   "show": "Screens off 30 minutes before",
+   "emoji": "📵"
+  },
+  {
+   "say": "Still awake after about 20 minutes? Get up and do something relaxing in dim light.",
+   "show": "The 20-minute rule",
+   "emoji": "📖"
+  },
+  {
+   "say": "Go back to bed once you feel tired. These are general tips, not treatment for a sleep disorder.",
+   "show": "Back to bed when sleepy",
+   "emoji": "🛌"
+  },
+  {
+   "say": "What in your bedroom keeps you up? Comment below, and follow for part three.",
+   "show": "What keeps you up?",
+   "emoji": "💬"
+  }
+ ],
+ "caption": "Sleep better with a cooler, darker bedroom. Harvard Health suggests about 65 to 68°F, screens off 30 minutes before bed, and the 20-minute rule when you can't drift off. Part 2 of 3. Sources in the first comment. Not medical advice.",
+ "hashtags": [
+  "#healthnews",
+  "#sleep",
+  "#sleeptips",
+  "#sleephygiene",
+  "#bedroom",
+  "#insomnia"
+ ],
+ "sources": [
+  "https://www.health.harvard.edu/staying-healthy/sleep-hygiene-simple-practices-for-better-rest",
+  "https://www.cdc.gov/sleep/about/index.html",
+  "https://www.sleepfoundation.org/sleep-hygiene/healthy-sleep-tips"
+ ]
+}
