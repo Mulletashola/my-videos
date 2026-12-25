@@ -1,0 +1,62 @@
+{
+ "title": "High blood pressure: 5 emergency signs to never ignore",
+ "series": "Heart Beat",
+ "scenes": [
+  {
+   "say": "These 5 signs mean your blood pressure is an emergency.",
+   "show": "5 signs of a BP emergency",
+   "emoji": "🚨",
+   "emoji2": "🩺"
+  },
+  {
+   "say": "Most of the time, high blood pressure causes no symptoms at all.",
+   "show": "Usually, no symptoms",
+   "emoji": "🤫",
+   "emoji2": "😐"
+  },
+  {
+   "say": "But a reading of 180 over 120 or higher is a crisis.",
+   "show": "180/120 or higher: crisis",
+   "emoji": "📈",
+   "emoji2": "⚠"
+  },
+  {
+   "say": "Call 911 if that comes with chest pain or shortness of breath.",
+   "show": "Chest pain, short of breath",
+   "emoji": "💔",
+   "emoji2": "📞"
+  },
+  {
+   "say": "Or with numbness or weakness, vision changes, or trouble speaking.",
+   "show": "Numbness, vision, speech changes",
+   "emoji": "🧠",
+   "emoji2": "👀"
+  },
+  {
+   "say": "No symptoms? Rest a few minutes, recheck, and call your doctor if it's still high.",
+   "show": "No symptoms? Recheck, call doctor",
+   "emoji": "⏳",
+   "emoji2": "🩺"
+  },
+  {
+   "say": "Do you know your blood pressure numbers? Comment below, and follow for more.",
+   "show": "Do you know your numbers?",
+   "emoji": "💬",
+   "emoji2": "👇"
+  }
+ ],
+ "caption": "High blood pressure warning signs are rare, but a reading of 180/120 or higher with chest pain, shortness of breath, numbness or weakness, vision changes or trouble speaking means call 911. Part 1 of 4 on blood pressure. Sources in the first comment. Not medical advice.",
+ "hashtags": [
+  "#healthnews",
+  "#highbloodpressure",
+  "#hypertension",
+  "#bloodpressure",
+  "#hearthealth",
+  "#stroke"
+ ],
+ "sources": [
+  "https://www.heart.org/en/health-topics/high-blood-pressure/the-facts-about-high-blood-pressure",
+  "https://www.mayoclinic.org/diseases-conditions/high-blood-pressure/expert-answers/hypertensive-crisis/faq-20058491",
+  "https://my.clevelandclinic.org/health/diseases/24470-hypertensive-crisis"
+ ]
+}

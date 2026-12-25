@@ -1,0 +1,61 @@
+{
+ "title": "Foods that raise blood pressure: the top salt sources",
+ "series": "Heart Beat",
+ "scenes": [
+  {
+   "say": "Deli sandwiches are the top source of salt for US adults.",
+   "show": "#1 salt source: deli sandwiches",
+   "emoji": "🥪",
+   "emoji2": "🧂"
+  },
+  {
+   "say": "Most sodium comes from processed and restaurant foods, not your salt shaker.",
+   "show": "Mostly processed and restaurant food",
+   "emoji": "🍔",
+   "emoji2": "🧂"
+  },
+  {
+   "say": "Other big sources are soups, pizza, poultry dishes and salty snacks.",
+   "show": "Soups, pizza, snacks",
+   "emoji": "🍕",
+   "emoji2": "🥫"
+  },
+  {
+   "say": "Americans average over 3,300 milligrams a day. The limit is 2,300.",
+   "show": "3,300 mg vs. 2,300 limit",
+   "emoji": "📊",
+   "emoji2": "🛑"
+  },
+  {
+   "say": "Cutting sodium may lower high blood pressure by about 5 to 6 points.",
+   "show": "Less salt: 5 to 6 points",
+   "emoji": "📉",
+   "emoji2": "❤"
+  },
+  {
+   "say": "And drinking too much alcohol can push blood pressure up too.",
+   "show": "Too much alcohol, too",
+   "emoji": "🍷",
+   "emoji2": "📈"
+  },
+  {
+   "say": "Which salty food would be hardest to give up? Comment below, and follow for more.",
+   "show": "Hardest one to give up?",
+   "emoji": "💬",
+   "emoji2": "👇"
+  }
+ ],
+ "caption": "Foods that raise blood pressure are mostly salty processed and restaurant foods, led by deli sandwiches, soups, pizza and snacks. Cutting sodium may lower high blood pressure by about 5 to 6 points. Part 3 of 4 on blood pressure. Sources in the first comment. Not medical advice.",
+ "hashtags": [
+  "#healthnews",
+  "#highbloodpressure",
+  "#sodium",
+  "#saltintake",
+  "#hearthealth",
+  "#healthyeating"
+ ],
+ "sources": [
+  "https://www.cdc.gov/salt/about/",
+  "https://www.mayoclinic.org/diseases-conditions/high-blood-pressure/in-depth/high-blood-pressure/art-20046974"
+ ]
+}
