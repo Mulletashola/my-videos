@@ -484,8 +484,8 @@ def main():
             sys.exit("ffmpeg failed")
 
     print(f"Wrote {out_mp4} ({total:.1f}s, voice={'on' if use_voice else 'off'})")
-    if total > 28:
-        print("WARNING: video is longer than 28 seconds; aim for 15-25", file=sys.stderr)
+    if total > 34:
+        print("WARNING: video is longer than 34 seconds; aim for about 30", file=sys.stderr)
 
 
 if __name__ == "__main__":
