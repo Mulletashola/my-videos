@@ -1,0 +1,14 @@
+{
+ "title": "Statins: 5 years of pills, 30 years of heart benefit",
+ "series": "Heart Beat",
+ "scenes": [
+  {"say": "Five years of statins. Thirty years of heart protection.", "show": "5 years of pills, 30 years protected", "emoji": "💊", "emoji2": "❤"},
+  {"say": "About 6,600 Scottish men took pravastatin or a placebo.", "show": "6,600 men, randomized trial", "emoji": "👨", "emoji2": "🧪"},
+  {"say": "Decades later, the statin group had 16 percent fewer heart deaths.", "show": "16% fewer heart deaths", "emoji": "📉", "emoji2": "📅"},
+  {"say": "But it was men only, and overall deaths weren't clearly lower.", "show": "Men only, not the full story", "emoji": "🔍", "emoji2": "⚠"},
+  {"say": "Would you start one in your fifties? Comment below, and follow for more.", "show": "Would you start one early?", "emoji": "💬", "emoji2": "👇"}
+ ],
+ "caption": "Statins taken for five years may protect the heart for decades. Test render of the new faster style, not for posting.",
+ "hashtags": ["#healthnews", "#statins"],
+ "sources": ["https://www.gla.ac.uk/news/headline_1307638_en.html"]
+}

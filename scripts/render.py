@@ -5,12 +5,15 @@ Usage:
     python3 scripts/render.py episodes/<slug>/episode.json [--no-voice] [--voice NAME] [--rate +10%]
 
 Per scene: "say" (narration), "show" (headline), optional "emoji" (one emoji used as the
-scene's illustration) and optional "image" (file name inside the episode folder, used as a
+scene's illustration), optional "emoji2" (a second emoji that replaces the first halfway
+through the scene, so the picture keeps changing) and optional "image" (file name inside the episode folder, used as a
 full-screen background instead of the gradient).
 
-Video features: slow zoom on every scene, a floating illustration, headline pop-in,
-word-by-word captions synced to the voice, a progress bar, and quiet generated background
-music (original, procedurally synthesised, so no copyright issues).
+Video features: a hard-hitting first second (big headline on screen from frame 1, punch-in
+zoom and an impact sound), punch-in + whoosh on every cut, an illustration that pulses on
+each caption beat and can swap mid-scene, numbers highlighted in headlines, word-by-word
+captions synced to the voice, and quiet generated background music (original,
+procedurally synthesised, so no copyright issues).
 
 With voice (default) narration comes from edge-tts and word timings from its word-boundary
 events. With --no-voice (or if edge-tts is missing) timings are estimated and only music plays.
@@ -36,6 +39,7 @@ SR = 44100
 PAD_AFTER = 0.25  # seconds after each scene's narration
 WORDS_PER_SEC = 2.8
 ZOOM = 0.08  # background zooms in by 8% over each scene
+PUNCH_HOOK, PUNCH_CUT, PUNCH_LEN = 0.16, 0.06, 0.25  # punch-in zoom at the start / each cut
 
 THEMES = {
     "Gut Check": {"top": (10, 70, 70), "bottom": (6, 28, 40), "accent": (120, 230, 170)},
@@ -181,9 +185,34 @@ def make_music(duration, seed=7):
             ps = (t >= pt) & (t < pt + 0.6)
             tp = t[ps] - pt
             out[ps] += np.sin(2 * np.pi * f * tp) * np.exp(-tp * 7) * 0.08
-    fade = np.minimum(1, np.minimum(t / 1.0, (duration - t) / 1.5))
+    fade = np.minimum(1, np.minimum(t / 0.05, (duration - t) / 1.5))
     out *= np.clip(fade, 0, 1)
     return (out / (np.abs(out).max() + 1e-9)).astype(np.float32)
+
+
+def make_sfx(total, cut_times, seed=3):
+    """Impact hit at 0 s and a short whoosh on every later scene cut (all synthesised)."""
+    rng = np.random.default_rng(seed)
+    out = np.zeros(int(round(total * SR)), np.float32)
+    # impact: falling sine thump + a short noise crack
+    n = int(0.45 * SR)
+    tt = np.arange(n) / SR
+    freq = 50 + 110 * np.exp(-tt * 9)
+    thump = np.sin(2 * np.pi * np.cumsum(freq) / SR) * np.exp(-tt * 6)
+    crack = rng.standard_normal(n) * np.exp(-tt * 40) * 0.35
+    hit = (thump + crack)[: len(out)]
+    out[: len(hit)] += hit * 0.9
+    # whoosh: band-limited noise swelling and fading
+    m = int(0.28 * SR)
+    tw = np.arange(m) / m
+    noise = np.convolve(rng.standard_normal(m), np.ones(12) / 12, mode="same")
+    whoosh = noise * np.sin(np.pi * tw) ** 2 * 0.5
+    for ct in cut_times:
+        a = int((ct - 0.14) * SR)
+        if a < 0 or a + m > len(out):
+            continue
+        out[a:a + m] += whoosh
+    return out
 
 
 def write_wav(path, samples):
@@ -267,15 +296,18 @@ class Scene:
             self.bg = image_bg(ep_dir / img_name, big)
         else:
             self.bg = gradient_bg(self.theme, big)
+        self.hook = idx == 0
         self.emoji = render_emoji(scene["emoji"], 380) if scene.get("emoji") else None
+        self.emoji2 = render_emoji(scene["emoji2"], 380) if scene.get("emoji2") else None
         self.words = [(t - start, w) for t, w in words]  # times relative to scene
         self.chunks = chunk_words(self.words)
+        self.chunk_starts = [self.words[c[0]][0] for c in self.chunks]
         d = ImageDraw.Draw(self.bg)
-        self.head_font = font(84)
-        self.head_lines = wrap(d, scene["show"], self.head_font, W - 160)
+        self.head_font = font(112 if self.hook else 88)
+        self.head_lines = wrap(d, scene["show"], self.head_font, W - 140)
         while len(self.head_lines) > 3 and self.head_font.size > 52:
             self.head_font = font(self.head_font.size - 6)
-            self.head_lines = wrap(d, scene["show"], self.head_font, W - 160)
+            self.head_lines = wrap(d, scene["show"], self.head_font, W - 140)
 
     def frame(self, t, total_t, total_dur, n_scenes, series):
         theme, acc = self.theme, self.theme["accent"]
@@ -286,33 +318,48 @@ class Scene:
         img = self.bg.resize((W, H), Image.BILINEAR, box=(left, top, left + cw, top + ch))
         d = ImageDraw.Draw(img)
 
-        # top: series pill + progress bar
+        # top: series pill
         pf = font(40)
         label = series.upper()
         tw = d.textlength(label, font=pf)
         d.rounded_rectangle([80, 150, 80 + tw + 56, 224], radius=37, fill=acc)
         d.text((80 + 28, 187), label, font=pf, fill=theme["bottom"], anchor="lm")
-        d.rounded_rectangle([80, 260, W - 80, 270], radius=5, fill=(255, 255, 255))
-        d.rounded_rectangle([80, 260, 80 + (W - 160) * min(total_t / total_dur, 1), 270], radius=5, fill=acc)
 
-        # headline pop-in
-        p = ease_out(t / 0.35)
+        # headline: the hook is fully on screen from the first frame; later ones pop in fast.
+        # Words containing a digit (numbers, percentages) are drawn in the accent colour.
+        p = 1.0 if self.hook else ease_out(t / 0.2)
         hf = self.head_font
         lh = int(hf.size * 1.15)
-        y = 360 + int((1 - p) * 40)
-        fill = tuple(int(255 * p + c * (1 - p)) for c in theme["top"])
+        y = (320 if self.hook else 340) + int((1 - p) * 40)
+        white = tuple(int(255 * p + c * (1 - p)) for c in theme["top"])
+        hi = tuple(int(a * p + c * (1 - p)) for a, c in zip(acc, theme["top"]))
+        space = d.textlength(" ", font=hf)
         for line in self.head_lines:
-            d.text((W // 2, y), line, font=hf, fill=fill, anchor="ma",
-                   stroke_width=3, stroke_fill=theme["bottom"])
+            ws = line.split()
+            widths = [d.textlength(w, font=hf) for w in ws]
+            x = (W - (sum(widths) + space * (len(ws) - 1))) / 2
+            for w, wd in zip(ws, widths):
+                col = hi if any(c.isdigit() for c in w) else white
+                d.text((x, y), w, font=hf, fill=col, anchor="la",
+                       stroke_width=5 if self.hook else 3, stroke_fill=theme["bottom"])
+                x += wd + space
             y += lh
 
         # floating illustration
-        if self.emoji is not None:
-            s = 0.6 + 0.4 * ease_out((t - 0.1) / 0.4)
-            em = self.emoji if s >= 0.999 else self.emoji.resize(
-                (max(1, int(self.emoji.width * s)), max(1, int(self.emoji.height * s))), Image.BILINEAR)
+        em_src, appear = self.emoji, (0.0 if self.hook else 0.05)
+        if self.emoji2 is not None and t >= self.duration / 2:
+            em_src, appear = self.emoji2, self.duration / 2
+        if em_src is not None:
+            s = 0.6 + 0.4 * ease_out((t - appear) / 0.25)
+            if self.hook and em_src is self.emoji:
+                s = 1.0
+            beats = [c for c in self.chunk_starts if c <= t]
+            if beats:
+                s *= 1 + 0.07 * math.exp(-(t - beats[-1]) * 9)
+            em = em_src if abs(s - 1) < 0.001 else em_src.resize(
+                (max(1, int(em_src.width * s)), max(1, int(em_src.height * s))), Image.BILINEAR)
             bob = int(math.sin(t * 2.2) * 14)
-            cy = 900 + bob
+            cy = (960 if self.hook else 900) + bob
             img.paste(em, (W // 2 - em.width // 2, cy - em.height // 2), em)
 
         # word-by-word captions
@@ -346,6 +393,14 @@ class Scene:
         # brand footer
         d.text((W // 2, 1700), "Mo on What's Up", font=font(46), fill=acc, anchor="ma",
                stroke_width=2, stroke_fill=theme["bottom"])
+
+        # punch-in: the whole frame starts zoomed and snaps back (bigger on the hook)
+        if t < PUNCH_LEN:
+            k = (PUNCH_HOOK if self.hook else PUNCH_CUT) * (1 - ease_out(t / PUNCH_LEN))
+            if k > 0.002:
+                cw, ch = W / (1 + k), H / (1 + k)
+                img = img.resize((W, H), Image.BILINEAR,
+                                 box=((W - cw) / 2, (H - ch) / 2, (W + cw) / 2, (H + ch) / 2))
         return img
 
 
@@ -394,12 +449,14 @@ def main():
         voice = np.concatenate(voice_parts)
         total = len(voice) / SR
         music = make_music(total)[: len(voice)]
+        cut_times = np.cumsum(durations)[:-1].tolist()
+        sfx = make_sfx(total, cut_times)[: len(voice)]
         # duck music under speech
         frame = int(SR * 0.05)
         env = np.sqrt(np.convolve(voice ** 2, np.ones(frame) / frame, mode="same"))
         duck = np.where(env > 0.01, 0.07, 0.14)
         duck = np.convolve(duck, np.ones(frame * 4) / (frame * 4), mode="same")
-        mix = voice * (0.9 / (np.abs(voice).max() + 1e-9) if use_voice else 0) + music * duck
+        mix = voice * (0.9 / (np.abs(voice).max() + 1e-9) if use_voice else 0) + music * duck + sfx * 0.22
         wav = tmp / "mix.wav"
         write_wav(wav, mix)
 
@@ -427,8 +484,8 @@ def main():
             sys.exit("ffmpeg failed")
 
     print(f"Wrote {out_mp4} ({total:.1f}s, voice={'on' if use_voice else 'off'})")
-    if total > 45:
-        print("WARNING: video is longer than 45 seconds; aim for 25-40", file=sys.stderr)
+    if total > 28:
+        print("WARNING: video is longer than 28 seconds; aim for 15-25", file=sys.stderr)
 
 
 if __name__ == "__main__":
