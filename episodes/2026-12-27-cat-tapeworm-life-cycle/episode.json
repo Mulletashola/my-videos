@@ -1,0 +1,65 @@
+{
+ "title": "Cat tapeworms: the flea life cycle, step by step",
+ "series": "Body Shield",
+ "scenes": [
+  {
+   "say": "Your cat can get tapeworms just by swallowing a flea.",
+   "show": "How cats get tapeworms",
+   "slide": "slide-00-cover.png"
+  },
+  {
+   "say": "Adult worms live in the gut and can grow two feet long.",
+   "show": "The adult lives in the gut",
+   "slide": "slide-01-adult-in-gut.png"
+  },
+  {
+   "say": "Egg-filled segments leave in the poop.",
+   "show": "Egg-filled segments break off",
+   "slide": "slide-02-segments.png"
+  },
+  {
+   "say": "They split open in bedding and carpet.",
+   "show": "The segments split open",
+   "slide": "slide-03-egg-packets.png"
+  },
+  {
+   "say": "Flea larvae eat the eggs, and a young tapeworm settles inside.",
+   "show": "Flea larvae eat the eggs",
+   "slide": "slide-04-larva-eats.png"
+  },
+  {
+   "say": "It rides along as the flea grows up.",
+   "show": "It rides inside the flea",
+   "slide": "slide-05-flea-grows.png"
+  },
+  {
+   "say": "Your cat swallows that flea while grooming, and a new worm grows.",
+   "show": "The cat swallows the flea",
+   "slide": "slide-06-cat-swallows.png"
+  },
+  {
+   "say": "Stop it with a vet dewormer plus flea control.",
+   "show": "How to break the cycle",
+   "slide": "slide-08-prevent.png"
+  },
+  {
+   "say": "Did you know fleas spread tapeworms? Comment below, and follow for more.",
+   "show": "Cat tapeworm life cycle",
+   "slide": "slide-09-full-cycle.png"
+  }
+ ],
+ "caption": "Cat tapeworms usually come from fleas: cats swallow an infected flea while grooming, and the worm grows in the gut in about a month. Breaking the cycle takes a vet dewormer plus flea control on your cat and in your home. Sources in the first comment. Not veterinary advice.",
+ "hashtags": [
+  "#healthnews",
+  "#cathealth",
+  "#tapeworm",
+  "#fleas",
+  "#catsoftiktok",
+  "#petcare"
+ ],
+ "sources": [
+  "https://www.cdc.gov/dpdx/dipylidium",
+  "https://www.cdc.gov/dipylidium/",
+  "https://capcvet.org/guidelines/dipylidium-caninum/"
+ ]
+}

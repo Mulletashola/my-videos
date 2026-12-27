@@ -6,7 +6,8 @@ Usage:
 
 Per scene: "say" (narration), "show" (headline), optional "emoji" (one emoji used as the
 scene's illustration), optional "emoji2" (a second emoji that replaces the first halfway
-through the scene, so the picture keeps changing) and optional "image" (file name inside the episode folder, used as a
+through the scene, so the picture keeps changing), optional "slide" (file name of a ready-made
+1080x1920 slide in the episode folder, shown full-frame with only captions on top) and optional "image" (file name inside the episode folder, used as a
 full-screen background instead of the gradient).
 
 Video features: a hard-hitting first second (big headline on screen from frame 1, punch-in
@@ -255,6 +256,11 @@ def image_bg(path, size):
     return Image.blend(img, dark, 0.45)
 
 
+def slide_bg(path, size):
+    """A ready-made slide, scaled to the oversized zoom canvas (no darkening)."""
+    return Image.open(path).convert("RGB").resize(size, Image.LANCZOS)
+
+
 def render_emoji(ch, target):
     for p in EMOJI_FONTS:
         if Path(p).exists():
@@ -292,7 +298,10 @@ class Scene:
         self.theme = THEMES.get(ep.get("series"), DEFAULT_THEME)
         big = (int(W * (1 + ZOOM)) + 2, int(H * (1 + ZOOM)) + 2)
         img_name = scene.get("image")
-        if img_name and (ep_dir / img_name).exists():
+        self.slide = bool(scene.get("slide")) and (ep_dir / scene["slide"]).exists()
+        if self.slide:
+            self.bg = slide_bg(ep_dir / scene["slide"], big)
+        elif img_name and (ep_dir / img_name).exists():
             self.bg = image_bg(ep_dir / img_name, big)
         else:
             self.bg = gradient_bg(self.theme, big)
@@ -312,11 +321,14 @@ class Scene:
     def frame(self, t, total_t, total_dur, n_scenes, series):
         theme, acc = self.theme, self.theme["accent"]
         # slow zoom: crop a shrinking window from the oversized background
-        z = 1 + ZOOM * (t / max(self.duration, 0.01))
+        z = 1 + (0.03 if self.slide else ZOOM) * (t / max(self.duration, 0.01))
         cw, ch = self.bg.width / z, self.bg.height / z
         left, top = (self.bg.width - cw) / 2, (self.bg.height - ch) / 2
         img = self.bg.resize((W, H), Image.BILINEAR, box=(left, top, left + cw, top + ch))
         d = ImageDraw.Draw(img)
+        if self.slide:
+            self.draw_captions(d, t, acc, 1480)
+            return self.punch(img, t)
 
         # top: series pill
         pf = font(40)
@@ -362,7 +374,15 @@ class Scene:
             cy = (960 if self.hook else 900) + bob
             img.paste(em, (W // 2 - em.width // 2, cy - em.height // 2), em)
 
-        # word-by-word captions
+        self.draw_captions(d, t, acc, 1330)
+
+        # brand footer
+        d.text((W // 2, 1700), "Mo on What's Up", font=font(46), fill=acc, anchor="ma",
+               stroke_width=2, stroke_fill=theme["bottom"])
+        return self.punch(img, t)
+
+    def draw_captions(self, d, t, acc, yc):
+        """Word-by-word captions, current word highlighted."""
         cur = None
         for i, (wt, _) in enumerate(self.words):
             if wt <= t:
@@ -381,7 +401,6 @@ class Scene:
                 space = d.textlength(" ", font=cf)
                 total_w = sum(widths) + space * (len(texts) - 1)
             x = (W - total_w) / 2
-            yc = 1330
             for j, txt, wdt in zip(chunk, texts, widths):
                 active = j == cur
                 col = acc if active else (255, 255, 255)
@@ -390,11 +409,8 @@ class Scene:
                        stroke_width=7, stroke_fill=(0, 0, 0))
                 x += wdt + space
 
-        # brand footer
-        d.text((W // 2, 1700), "Mo on What's Up", font=font(46), fill=acc, anchor="ma",
-               stroke_width=2, stroke_fill=theme["bottom"])
-
-        # punch-in: the whole frame starts zoomed and snaps back (bigger on the hook)
+    def punch(self, img, t):
+        """Punch-in: the whole frame starts zoomed and snaps back (bigger on the hook)."""
         if t < PUNCH_LEN:
             k = (PUNCH_HOOK if self.hook else PUNCH_CUT) * (1 - ease_out(t / PUNCH_LEN))
             if k > 0.002:
