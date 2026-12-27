@@ -64,5 +64,6 @@
   "https://www.cdc.gov/dpdx/dipylidium",
   "https://www.cdc.gov/dipylidium/",
   "https://capcvet.org/guidelines/dipylidium-caninum/"
- ]
+ ],
+ "whoosh": false
 }

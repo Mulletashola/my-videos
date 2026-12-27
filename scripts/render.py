@@ -588,7 +588,8 @@ def main():
         voice = np.concatenate(voice_parts)
         total = len(voice) / SR
         music = make_music(total)[: len(voice)]
-        cut_times = np.cumsum(durations)[:-1].tolist()
+        # episode option "whoosh": false turns off the whoosh between scenes (the opening hit stays)
+        cut_times = np.cumsum(durations)[:-1].tolist() if ep.get("whoosh", True) else []
         sfx = make_sfx(total, cut_times)[: len(voice)]
         meow_track = np.zeros(len(voice), np.float32)
         for mt, seed in meows:
