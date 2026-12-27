@@ -7,7 +7,10 @@ Usage:
 Per scene: "say" (narration), "show" (headline), optional "emoji" (one emoji used as the
 scene's illustration), optional "emoji2" (a second emoji that replaces the first halfway
 through the scene, so the picture keeps changing), optional "slide" (file name of a ready-made
-1080x1920 slide in the episode folder, shown full-frame with only captions on top) and optional "image" (file name inside the episode folder, used as a
+1080x1920 slide in the episode folder, shown full-frame with only captions on top), optional
+"clip" (a silent 1080x1920 animation in the episode folder, played full-frame from the scene
+start and held on its last frame), optional "meow" ("start" or "end": an original synthesised
+cat meow before or after that scene's narration) and optional "image" (file name inside the episode folder, used as a
 full-screen background instead of the gradient).
 
 Video features: a hard-hitting first second (big headline on screen from frame 1, punch-in
@@ -216,6 +219,29 @@ def make_sfx(total, cut_times, seed=3):
     return out
 
 
+def make_meow(seed=0, dur=0.7):
+    """Original synthesised cat meow: rising-then-falling pitch with an 'ee'->'ow' vowel glide."""
+    rng = np.random.default_rng(seed)
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    u = t / dur
+    base = 1.0 + 0.08 * (seed % 3)
+    f0 = base * (520 + 380 * np.sin(np.pi * np.clip(u / 0.75, 0, 1)) ** 1.5 - 120 * np.clip((u - 0.6) / 0.4, 0, 1))
+    f0 *= 1 + 0.012 * np.sin(2 * np.pi * 7 * t)                     # slight vibrato
+    phase = 2 * np.pi * np.cumsum(f0) / SR
+    f1 = 500 + 500 * np.sin(np.pi * np.clip(u / 0.7, 0, 1))         # mouth opening
+    f2 = 2300 - 1100 * np.clip(u / 0.8, 0, 1)                       # ee -> ow
+    out = np.zeros(n)
+    for k in range(1, 16):
+        fk = k * f0
+        amp = np.exp(-((fk - f1) / 260) ** 2) + 0.6 * np.exp(-((fk - f2) / 420) ** 2) + 0.05
+        out += amp / k ** 0.6 * np.sin(k * phase)
+    out += rng.standard_normal(n) * 0.015                           # breath
+    env = np.clip(u / 0.08, 0, 1) * np.clip((1 - u) / 0.25, 0, 1) ** 1.2
+    out *= env
+    return (out / (np.abs(out).max() + 1e-9)).astype(np.float32)
+
+
 def write_wav(path, samples):
     pcm = (np.clip(samples, -1, 1) * 32767).astype(np.int16)
     with wave.open(str(path), "wb") as w:
@@ -299,7 +325,11 @@ class Scene:
         big = (int(W * (1 + ZOOM)) + 2, int(H * (1 + ZOOM)) + 2)
         img_name = scene.get("image")
         self.slide = bool(scene.get("slide")) and (ep_dir / scene["slide"]).exists()
-        if self.slide:
+        self.clip_path = ep_dir / scene["clip"] if scene.get("clip") and (ep_dir / scene["clip"]).exists() else None
+        self.clip_proc, self.clip_idx, self.clip_frame = None, -1, None
+        if self.clip_path is not None:
+            self.bg = Image.new("RGB", big)
+        elif self.slide:
             self.bg = slide_bg(ep_dir / scene["slide"], big)
         elif img_name and (ep_dir / img_name).exists():
             self.bg = image_bg(ep_dir / img_name, big)
@@ -318,8 +348,34 @@ class Scene:
             self.head_font = font(self.head_font.size - 6)
             self.head_lines = wrap(d, scene["show"], self.head_font, W - 140)
 
+    def clip_image(self, t):
+        """Next frame of the scene's animation (frames are requested in order); holds the last one."""
+        want = int(t * FPS)
+        if self.clip_proc is None:
+            self.clip_proc = subprocess.Popen(
+                ["ffmpeg", "-v", "quiet", "-i", str(self.clip_path), "-vf", f"scale={W}:{H}",
+                 "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
+        while self.clip_idx < want:
+            buf = self.clip_proc.stdout.read(W * H * 3)
+            if len(buf) < W * H * 3:
+                break  # animation finished: keep showing the last frame
+            self.clip_frame = Image.frombuffer("RGB", (W, H), buf, "raw", "RGB", 0, 1).copy()
+            self.clip_idx += 1
+        return self.clip_frame.copy() if self.clip_frame is not None else Image.new("RGB", (W, H))
+
+    def close(self):
+        if self.clip_proc is not None:
+            self.clip_proc.stdout.close()
+            self.clip_proc.kill()
+            self.clip_proc.wait()
+            self.clip_proc = None
+
     def frame(self, t, total_t, total_dur, n_scenes, series):
         theme, acc = self.theme, self.theme["accent"]
+        if self.clip_path is not None:
+            img = self.clip_image(t)
+            self.draw_captions(ImageDraw.Draw(img), t, acc, 1480)
+            return self.punch(img, t)
         # slow zoom: crop a shrinking window from the oversized background
         z = 1 + (0.03 if self.slide else ZOOM) * (t / max(self.duration, 0.01))
         cw, ch = self.bg.width / z, self.bg.height / z
@@ -444,7 +500,7 @@ def main():
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
-        voice_parts, scene_words, durations = [], [], []
+        voice_parts, scene_words, durations, meows = [], [], [], []
         for i, sc in enumerate(ep["scenes"]):
             if use_voice:
                 mp3 = tmp / f"s{i:02d}.mp3"
@@ -457,7 +513,16 @@ def main():
                 dur = max(1.8, len(sc["say"].split()) / WORDS_PER_SEC)
                 audio = np.zeros(int(dur * SR), np.float32)
                 words = estimate_word_times(sc["say"], dur)
+            meow = sc.get("meow")
+            if meow == "start":
+                lead = 0.75
+                audio = np.concatenate([np.zeros(int(lead * SR), np.float32), audio])
+                words = [(wt + lead, w) for wt, w in words]
+                meows.append((sum(len(a) for a in voice_parts) / SR + 0.02, i))
             audio = np.concatenate([audio, np.zeros(int(PAD_AFTER * SR), np.float32)])
+            if meow == "end":
+                meows.append((sum(len(a) for a in voice_parts) / SR + len(audio) / SR, i))
+                audio = np.concatenate([audio, np.zeros(int(0.85 * SR), np.float32)])
             voice_parts.append(audio)
             scene_words.append(words)
             durations.append(len(audio) / SR)
@@ -467,12 +532,18 @@ def main():
         music = make_music(total)[: len(voice)]
         cut_times = np.cumsum(durations)[:-1].tolist()
         sfx = make_sfx(total, cut_times)[: len(voice)]
+        meow_track = np.zeros(len(voice), np.float32)
+        for mt, seed in meows:
+            m = make_meow(seed)
+            a = int(mt * SR)
+            m = m[: max(0, len(voice) - a)]
+            meow_track[a:a + len(m)] += m
         # duck music under speech
         frame = int(SR * 0.05)
         env = np.sqrt(np.convolve(voice ** 2, np.ones(frame) / frame, mode="same"))
         duck = np.where(env > 0.01, 0.07, 0.14)
         duck = np.convolve(duck, np.ones(frame * 4) / (frame * 4), mode="same")
-        mix = voice * (0.9 / (np.abs(voice).max() + 1e-9) if use_voice else 0) + music * duck + sfx * 0.22
+        mix = voice * (0.9 / (np.abs(voice).max() + 1e-9) if use_voice else 0) + music * duck + sfx * 0.22 + meow_track * 0.5
         wav = tmp / "mix.wav"
         write_wav(wav, mix)
 
@@ -496,6 +567,8 @@ def main():
             sc = scenes[si]
             ff.stdin.write(sc.frame(t - sc.start, t, total, len(scenes), ep.get("series", "")).tobytes())
         ff.stdin.close()
+        for sc in scenes:
+            sc.close()
         if ff.wait() != 0:
             sys.exit("ffmpeg failed")
 
