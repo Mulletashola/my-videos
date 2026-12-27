@@ -219,27 +219,85 @@ def make_sfx(total, cut_times, seed=3):
     return out
 
 
-def make_meow(seed=0, dur=0.7):
-    """Original synthesised cat meow: rising-then-falling pitch with an 'ee'->'ow' vowel glide."""
+MEOW_CLASSIC = (0.78, 560, 830, 500, 0.38, 1.0, 0.0)  # duration, f0 start/peak/end, peak position, brightness, growl
+
+
+def _smooth_noise(rng, n, cutoff_hz):
+    k = max(1, int(SR / cutoff_hz))
+    x = rng.standard_normal(n + k)
+    return np.convolve(x, np.ones(k) / k, mode="same")[:n] / (1 / np.sqrt(k))
+
+
+def _resonator(x, freqs, bws):
+    """Time-varying 2-pole resonator (per-sample coefficients), unity-ish peak gain."""
+    y = np.zeros_like(x)
+    y1 = y2 = 0.0
+    r = np.exp(-np.pi * bws / SR)
+    th = 2 * np.pi * freqs / SR
+    a1 = 2 * r * np.cos(th)
+    a2 = -r * r
+    g = (1 - r)  # rough gain normalisation
+    for i in range(len(x)):
+        v = g[i] * x[i] + a1[i] * y1 + a2[i] * y2
+        y2, y1 = y1, v
+        y[i] = v
+    return y
+
+
+def make_meow(seed=0):
+    """Original synthesised cat meow (the "classic" style Motti picked on 2026-12-27): harmonic
+    source with jitter -> cat-sized formants -> soft "m" onset, open "eow", closing; small room tail."""
+    dur, fs, fp, fe, pp, bright, growl = MEOW_CLASSIC
     rng = np.random.default_rng(seed)
     n = int(dur * SR)
     t = np.arange(n) / SR
     u = t / dur
-    base = 1.0 + 0.08 * (seed % 3)
-    f0 = base * (520 + 380 * np.sin(np.pi * np.clip(u / 0.75, 0, 1)) ** 1.5 - 120 * np.clip((u - 0.6) / 0.4, 0, 1))
-    f0 *= 1 + 0.012 * np.sin(2 * np.pi * 7 * t)                     # slight vibrato
+
+    # pitch contour: smooth rise to the peak, then fall; plus jitter and a little vibrato
+    rise = np.sin(0.5 * np.pi * np.clip(u / pp, 0, 1)) ** 1.3
+    fall = np.clip((u - pp) / (1 - pp), 0, 1) ** 1.2
+    f0 = fs + (fp - fs) * rise + (fe - fp) * fall
+    f0 *= 1 + 0.012 * _smooth_noise(rng, n, 25) + 0.01 * np.sin(2 * np.pi * 6.5 * t)
     phase = 2 * np.pi * np.cumsum(f0) / SR
-    f1 = 500 + 500 * np.sin(np.pi * np.clip(u / 0.7, 0, 1))         # mouth opening
-    f2 = 2300 - 1100 * np.clip(u / 0.8, 0, 1)                       # ee -> ow
-    out = np.zeros(n)
-    for k in range(1, 16):
-        fk = k * f0
-        amp = np.exp(-((fk - f1) / 260) ** 2) + 0.6 * np.exp(-((fk - f2) / 420) ** 2) + 0.05
-        out += amp / k ** 0.6 * np.sin(k * phase)
-    out += rng.standard_normal(n) * 0.015                           # breath
-    env = np.clip(u / 0.08, 0, 1) * np.clip((1 - u) / 0.25, 0, 1) ** 1.2
+
+    # source: harmonics with a glottal spectral tilt (stronger tilt when the mouth is nearly shut)
+    mouth = np.clip(np.sin(np.pi * np.clip((u - 0.04) / 0.92, 0, 1)) ** 0.7, 0, 1)   # 0 closed -> 1 open
+    src = np.zeros(n)
+    for k in range(1, 22):
+        tilt = k ** -(1.6 - 0.5 * mouth * bright)
+        alive = (k * f0 < SR / 2 - 500).astype(float)
+        src += alive * tilt * np.sin(k * phase + 0.3 * k)
+    shimmer = 1 + 0.06 * _smooth_noise(rng, n, 40)
+    src *= shimmer
+    if growl:
+        src *= 1 - growl * (0.5 + 0.5 * np.sin(2 * np.pi * 28 * t)) * np.clip(1 - u / 0.35, 0, 1)
+
+    # breath noise riding on the voice
+    src += 0.12 * rng.standard_normal(n) * (0.4 + 0.6 * mouth)
+
+    # formants for a small vocal tract: "m" (closed) -> "ee" -> open "a" -> "ow" (rounded)
+    F1 = 450 + 1150 * mouth
+    F2 = np.interp(u, [0, 0.25, 0.55, 1.0], [2100, 2700, 2000, 1500])
+    F3 = np.full(n, 3800.0)
+    B1 = 160 + 120 * mouth
+    B2 = np.full(n, 260.0)
+    B3 = np.full(n, 420.0)
+    out = (_resonator(src, F1, B1) * 1.0 + _resonator(src, F2, B2) * 0.75 * (0.3 + 0.7 * mouth)
+           + _resonator(src, F3, B3) * 0.3 * mouth)
+
+    # amplitude: soft nasal onset, swell, taper as the mouth closes
+    env = np.clip(u / 0.07, 0, 1) ** 1.5 * (0.35 + 0.65 * mouth) * np.clip((1 - u) / 0.18, 0, 1) ** 1.3
     out *= env
-    return (out / (np.abs(out).max() + 1e-9)).astype(np.float32)
+
+    # short room tail so it doesn't sound bone-dry
+    ir_n = int(0.09 * SR)
+    ir = rng.standard_normal(ir_n) * np.exp(-np.arange(ir_n) / (0.025 * SR))
+    ir[0] = 0
+    wet = np.convolve(out, ir)[: n + ir_n] * 0.02
+    wet = np.pad(wet, (0, n + ir_n - len(wet)))
+    out = np.concatenate([out, np.zeros(ir_n)]) + wet
+    out -= out.mean()
+    return (out / (np.abs(out).max() + 1e-9) * 0.95).astype(np.float32)
 
 
 def write_wav(path, samples):
