@@ -5,8 +5,7 @@
   {
    "say": "Your cat can get tapeworms just by swallowing a flea.",
    "show": "How cats get tapeworms",
-   "clip": "anim-00-cover.mp4",
-   "meow": "start"
+   "clip": "anim-00-cover.mp4"
   },
   {
    "say": "Adult worms live in the gut and can grow two feet long.",
@@ -36,8 +35,7 @@
   {
    "say": "Your cat swallows that flea while grooming, and a new worm grows.",
    "show": "The cat swallows the flea",
-   "clip": "anim-06-cat-swallows.mp4",
-   "meow": "start"
+   "clip": "anim-06-cat-swallows.mp4"
   },
   {
    "say": "Stop it with a vet dewormer plus flea control.",
@@ -47,8 +45,7 @@
   {
    "say": "Did you know fleas spread tapeworms? Comment below, and follow for more.",
    "show": "Cat tapeworm life cycle",
-   "clip": "anim-09-full-cycle.mp4",
-   "meow": "end"
+   "clip": "anim-09-full-cycle.mp4"
   }
  ],
  "caption": "Cat tapeworms usually come from fleas: cats swallow an infected flea while grooming, and the worm grows in the gut in about a month. Breaking the cycle takes a vet dewormer plus flea control on your cat and in your home. Sources in the first comment. Not veterinary advice.",
@@ -64,6 +61,5 @@
   "https://www.cdc.gov/dpdx/dipylidium",
   "https://www.cdc.gov/dipylidium/",
   "https://capcvet.org/guidelines/dipylidium-caninum/"
- ],
- "whoosh": false
+ ]
 }

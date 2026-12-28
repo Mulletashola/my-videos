@@ -14,7 +14,7 @@ cat meow before or after that scene's narration) and optional "image" (file name
 full-screen background instead of the gradient).
 
 Video features: a hard-hitting first second (big headline on screen from frame 1, punch-in
-zoom and an impact sound), punch-in + whoosh on every cut, an illustration that pulses on
+zoom and an impact sound), a punch-in on every cut, an illustration that pulses on
 each caption beat and can swap mid-scene, numbers highlighted in headlines, word-by-word
 captions synced to the voice, and quiet generated background music (original,
 procedurally synthesised, so no copyright issues).
@@ -588,8 +588,8 @@ def main():
         voice = np.concatenate(voice_parts)
         total = len(voice) / SR
         music = make_music(total)[: len(voice)]
-        # episode option "whoosh": false turns off the whoosh between scenes (the opening hit stays)
-        cut_times = np.cumsum(durations)[:-1].tolist() if ep.get("whoosh", True) else []
+        # No whoosh between scenes by default (Motti asked on 2026-12-28); "whoosh": true turns it back on.
+        cut_times = np.cumsum(durations)[:-1].tolist() if ep.get("whoosh", False) else []
         sfx = make_sfx(total, cut_times)[: len(voice)]
         meow_track = np.zeros(len(voice), np.float32)
         for mt, seed in meows:
